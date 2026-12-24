@@ -1,0 +1,19 @@
+version: 2
+builds:
+  - main: ./cmd/portless-gateway
+    binary: portless-gateway
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: [-s -w -X main.version={{.Version}}]
+archives:
+  - formats: [tar.gz]
+checksum:
+  algorithm: sha256
+  name_template: checksums.txt
+changelog:
+  sort: asc
+  filters:
+    include: ['^feat', '^fix', '^perf', '^docs', '^refactor', '^chore', '^test', '^ci', '^build']

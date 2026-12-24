@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Portless Gateway</title>
+<link rel="stylesheet" href="/_gw/style.css">
+<link rel="icon" href="/_gw/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/_gw/manifest.webmanifest">
+<script src="/_gw/app.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+  <h1>{{.Title}}</h1>
+  <div class="summary"><strong id="running">{{.Running}} running</strong><time id="updated" datetime="{{.Updated.Format "2006-01-02T15:04:05Z07:00"}}">{{.Updated.Format "15:04:05"}}</time></div>
+</header>
+<div class="address"><code id="address">{{.URL}}</code><button type="button" data-copy="address" hidden>Copy</button><span id="copied" role="status"></span></div>
+<p id="error" class="error" role="status" {{if not .Error}}hidden{{end}}>{{.Error}}</p>
+<div id="filter" hidden><label for="search">Find an app</label><input type="search" id="search" placeholder="Search by name or description"><kbd>/</kbd></div>
+<div id="grid" class="grid{{if .Error}} stale{{end}}">
+{{range .Routes}}
+  {{if .Reserved}}<article{{else}}<a href="/{{.Name}}/"{{end}} class="card" data-name="{{.Name}}" data-search="{{.Label}} {{.Name}} {{.Description}}">
+    <span class="icon" data-tone="{{.Hue}}" aria-hidden="true">{{.Icon}}</span>
+    <span class="card-text"><strong>{{.Label}}</strong><span class="description">{{.Description}}</span><small>:{{.Port}}{{if .Age}} · {{.Age}}{{end}}</small></span>
+    <span class="status"><span class="dot{{if and .Reachable (not .Reserved)}} ok{{end}}" aria-hidden="true"></span><span>{{.State}}</span><small>{{if .Alias}}alias{{else}}process{{end}}</small></span>
+  {{if .Reserved}}</article>{{else}}</a>{{end}}
+{{end}}
+</div>
+<p id="no-match" hidden>No matching apps.</p>
+<div id="empty" {{if .Routes}}hidden{{end}}><h2>No apps registered</h2><p>Start a local app with Portless.</p><div class="example"><code id="example">portless my-app npm run dev</code><button type="button" data-copy="example" hidden>Copy</button></div></div>
+<footer>Portless Gateway {{.Version}}</footer>
+</main>
+</body>
+</html>
