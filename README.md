@@ -1,5 +1,7 @@
 # Portless Gateway
 
+<img src="internal/ui/assets/icon.svg" width="64" height="64" alt="Portless Gateway logo">
+
 [日本語](README.ja.md)
 
 Open your machine's Portless apps from other devices on your tailnet. The gateway lists current routes at `/` and proxies each app at `/<app>/`. This is an independent project.
