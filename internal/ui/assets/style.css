@@ -15,6 +15,13 @@
 [hidden] {display:none!important}
 body {margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 main {max-width:1224px;margin:auto;padding:clamp(24px,6vw,76px) clamp(16px,5vw,64px)}
+.brand {display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.logo {flex:none;display:block}
+.logo-tile {fill:var(--accent)}
+.logo-line {stroke:var(--card)}
+.logo-ring {fill:var(--accent);stroke:var(--card)}
+.wordmark {font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.wordmark b {font-weight:800;color:var(--text)}
 header,.address,.example,.summary {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header {justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
 h1 {font-size:22px;line-height:1.25;margin:0;overflow-wrap:anywhere}
