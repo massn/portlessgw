@@ -61,7 +61,7 @@ func Load(args []string, output io.Writer) (Config, error) {
 	flags := flag.NewFlagSet("portless-gateway", flag.ContinueOnError)
 	flags.SetOutput(output)
 	flags.Usage = func() {
-		fmt.Fprintln(output, "Usage: portless-gateway <up|serve|down|status|doctor|version|service install|service uninstall> [options]")
+		_, _ = fmt.Fprintln(output, "Usage: portless-gateway <up|serve|down|status|doctor|version|service install|service uninstall> [options]")
 		flags.PrintDefaults()
 	}
 	flags.StringVar(&v.Listen, "listen", v.Listen, "HTTP listen address")

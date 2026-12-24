@@ -164,7 +164,7 @@ func (c *Cache) refresh(previous *Snapshot, done chan struct{}) {
 				conn, err := dialer.DialContext(ctx, "tcp4", entry.Address())
 				if err == nil {
 					entry.Reachable = true
-					conn.Close()
+					_ = conn.Close()
 				}
 			}()
 		}

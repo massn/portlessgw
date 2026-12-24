@@ -44,7 +44,7 @@ func TestGateway(t *testing.T) {
 			switch r.URL.Path {
 			case "/events":
 				w.Header().Set("Content-Type", "text/event-stream")
-				fmt.Fprint(w, "data: ready\n\n")
+				_, _ = fmt.Fprint(w, "data: ready\n\n")
 				w.(http.Flusher).Flush()
 				<-r.Context().Done()
 			case "/ws":
@@ -52,9 +52,9 @@ func TestGateway(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
-				fmt.Fprint(rw, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n")
-				rw.Flush()
+				defer func() { _ = conn.Close() }()
+				_, _ = fmt.Fprint(rw, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n")
+				_ = rw.Flush()
 				var frame [7]byte
 				if _, err := io.ReadFull(rw, frame[:]); err == nil && frame[6]^frame[2] == 'x' {
 					_, _ = conn.Write([]byte{0x81, 1, 'x'})
@@ -66,7 +66,7 @@ func TestGateway(t *testing.T) {
 					w.WriteHeader(302)
 					return
 				}
-				fmt.Fprintf(w, "%s %s %s %s %s", label, r.Host, r.RequestURI, r.Header.Get("X-Forwarded-Prefix"), r.Header.Get("Tailscale-User-Login"))
+				_, _ = fmt.Fprintf(w, "%s %s %s %s %s", label, r.Host, r.RequestURI, r.Header.Get("X-Forwarded-Prefix"), r.Header.Get("Tailscale-User-Login"))
 			}
 		}))
 		t.Cleanup(server.Close)
@@ -104,7 +104,7 @@ func TestGateway(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer res.Body.Close()
+			defer func() { _ = res.Body.Close() }()
 			body, _ := io.ReadAll(res.Body)
 			if res.StatusCode != tc.code || res.Header.Get("Location") != tc.loc || tc.body != "" && string(body) != tc.body {
 				t.Fatalf("response: %d %q %s", res.StatusCode, res.Header.Get("Location"), body)
@@ -122,7 +122,7 @@ func TestGateway(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer r.Body.Close()
+		defer func() { _ = r.Body.Close() }()
 		line, err := bufio.NewReader(r.Body).ReadString('\n')
 		if err != nil || line != "data: ready\n" {
 			t.Fatalf("SSE: %q, %v", line, err)
@@ -133,9 +133,11 @@ func TestGateway(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
-		fmt.Fprintf(conn, "GET /two/ws HTTP/1.1\r\nHost: %s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n", gateway.Listener.Addr())
+		if _, err := fmt.Fprintf(conn, "GET /two/ws HTTP/1.1\r\nHost: %s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n", gateway.Listener.Addr()); err != nil {
+			t.Fatal(err)
+		}
 		wire := bufio.NewReader(conn)
 		got, err := http.ReadResponse(wire, nil)
 		if err != nil || got.StatusCode != 101 {

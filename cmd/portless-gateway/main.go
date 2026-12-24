@@ -82,7 +82,7 @@ func start(ctx context.Context, cfg config.Config, publish bool) (err error) {
 	if err != nil {
 		return err
 	}
-	defer listener.Close()
+	defer func() { _ = listener.Close() }()
 	addr := listener.Addr().(*net.TCPAddr)
 	localAddr := dialAddress(addr.String())
 	configuredHost, _, _ := net.SplitHostPort(cfg.Listen)
@@ -157,7 +157,7 @@ func status(ctx context.Context, cfg config.Config) error {
 		fmt.Println("Gateway: unreachable")
 		return errors.Join(err, reqErr)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return errors.Join(err, fmt.Errorf("gateway API: %s", resp.Status))
 	}
@@ -216,7 +216,7 @@ func doctor(ctx context.Context, cfg config.Config) error {
 	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Listen)
 	if err == nil {
-		listener.Close()
+		_ = listener.Close()
 	}
 	check("Listen "+cfg.Listen, "available", err)
 	if len(problems) > 0 {
