@@ -139,7 +139,7 @@ func Publish(ctx context.Context, port int, addr string) (Publication, error) {
 	var p Publication
 	err := locked(func(path string) error {
 		if old, err := load(path); err == nil {
-			return fmt.Errorf("Serve ownership already recorded for %s; run portless-gateway down first", old.URL())
+			return fmt.Errorf("found an existing Serve ownership record for %s; run portless-gateway down first", old.URL())
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
@@ -149,7 +149,7 @@ func Publish(ctx context.Context, port int, addr string) (Publication, error) {
 		}
 		host := strings.TrimSuffix(status.Self.DNSName, ".")
 		if status.BackendState != "Running" || !strings.HasSuffix(host, ".ts.net") {
-			return fmt.Errorf("Tailscale is not connected or has no tailnet DNS name")
+			return fmt.Errorf("no Tailscale connection or tailnet DNS name")
 		}
 		var token [16]byte
 		if _, err := rand.Read(token[:]); err != nil {
@@ -164,14 +164,14 @@ func Publish(ctx context.Context, port int, addr string) (Publication, error) {
 		for endpoint, allowed := range cfg.AllowFunnel {
 			_, endpointPort, _ := net.SplitHostPort(endpoint)
 			if allowed && endpointPort == strconv.Itoa(port) {
-				return fmt.Errorf("Tailscale Funnel is active on HTTPS port %d", port)
+				return fmt.Errorf("port %d is in use by Tailscale Funnel for HTTPS", port)
 			}
 		}
 		if _, exists := cfg.Web[key].Handlers["/"]; exists {
-			return fmt.Errorf("Tailscale Serve root already exists at %s", p.URL())
+			return fmt.Errorf("found an existing Tailscale Serve root at %s", p.URL())
 		}
 		if tcp, exists := cfg.TCP[strconv.Itoa(port)]; exists && !tcp.HTTPS {
-			return fmt.Errorf("Tailscale port %d is already in use", port)
+			return fmt.Errorf("port %d is already in use by Tailscale", port)
 		}
 		for _, foreground := range cfg.Foreground {
 			if _, exists := foreground.TCP[strconv.Itoa(port)]; exists {
@@ -193,7 +193,7 @@ func Publish(ctx context.Context, port int, addr string) (Publication, error) {
 			if actual.Web[key].Handlers["/"].Proxy == p.Target {
 				return nil
 			}
-			err = fmt.Errorf("Tailscale Serve did not publish %s\n%s", p.URL(), strings.TrimSpace(string(out)))
+			err = fmt.Errorf("failed to publish %s with Tailscale Serve\n%s", p.URL(), strings.TrimSpace(string(out)))
 		}
 		recovery, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()

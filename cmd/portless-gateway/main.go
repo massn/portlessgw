@@ -201,7 +201,7 @@ func doctor(ctx context.Context, cfg config.Config) error {
 		if err == nil {
 			network, err := tailscale.Status(probe)
 			if err == nil && network.BackendState != "Running" {
-				err = fmt.Errorf("Tailscale state is %s", network.BackendState)
+				err = fmt.Errorf("the Tailscale state is %s", network.BackendState)
 			}
 			check("Tailscale connection", network.Self.DNSName, err)
 			if err == nil {
