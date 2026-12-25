@@ -4,39 +4,76 @@
 
 [日本語](README.ja.md)
 
-Open your machine's Portless apps from other devices on your tailnet. The gateway lists current routes at `/` and proxies each app at `/<app>/`. This is an independent project.
+Open your development apps from a phone or laptop on the same Tailscale network (your *tailnet*). Visit the development machine’s HTTPS address for a dashboard, or follow a link like `https://devbox.example.ts.net/demo/` straight to an app. Access follows your tailnet policy.
 
-## Start
+## How a request reaches your app
 
-```sh
-npm install -g portless@0.19.0
-go install github.com/massn/portlessgw/cmd/portless-gateway@latest
-portless-gateway up
+```mermaid
+flowchart LR
+    subgraph Tailnet["Tailscale network (tailnet)"]
+        Device["Phone or laptop"]
+        subgraph Dev["Development machine"]
+            Serve["Tailscale Serve"]
+            Gateway["Portless Gateway"]
+            App["Demo app"]
+            Portless["Portless"]
+        end
+    end
+    Device -->|"HTTPS /demo/"| Serve
+    Serve -->|"HTTP /demo/"| Gateway
+    Gateway -->|"HTTP / on the app's local port"| App
+    Portless -.->|"Registered name and port"| Gateway
 ```
 
-Portless 0.19 needs Node.js 24 or newer. Building the gateway needs Go 1.24 or newer. You can also build a checkout using `go build ./cmd/portless-gateway`. macOS and Linux are supported on amd64 and arm64.
+Start the app with **Portless**, which assigns it a port and registers a local name such as `demo.localhost`. The dotted arrow shows where **Portless Gateway** gets the name and port. The solid arrows show a browser request: **Tailscale Serve** forwards it to the gateway, which serves the dashboard at `/` and proxies `/demo/` to the demo app.
 
-Enable HTTPS certificates in your tailnet's DNS settings before using Tailscale Serve. Use Tailscale 1.80 or later and open the URL printed by `up`. If Tailscale asks you to enable Serve, follow the URL in its output, then retry. Ctrl+C shuts down the gateway and removes its Serve root handler. The gateway refuses to replace an existing root handler. [Tailscale Serve documentation](https://tailscale.com/docs/features/tailscale-serve)
+| What you want to open | Example address |
+| --- | --- |
+| Demo app locally on the development machine | `demo.localhost` |
+| Dashboard from a tailnet device | `https://devbox.example.ts.net/` |
+| Demo app from a tailnet device | `https://devbox.example.ts.net/demo/` |
 
-Use `portless-gateway serve` to preview at `http://127.0.0.1:7777/` without Tailscale. `status` reports the gateway and its publication. `doctor` checks the installed commands, HTTPS availability, and listen port. `down` clears a recorded Serve publication, including after an unclean shutdown. `service install` and `service uninstall` manage a per-user launchd or systemd service.
+Portless Gateway is an independent project.
 
-## Configuration
+## Quick Start
 
-Use `portless-gateway --help` for options. Flags override `PGW_*` variables, which override `${XDG_CONFIG_HOME:-$HOME/.config}/portless-gateway/config.toml`.
+Before you start:
 
-```toml
-listen = "127.0.0.1:7777"
-refresh = "3s"
-title = "Mac mini"
-hide = ["scratch"]
+- On the development machine (macOS or Linux, amd64 or arm64), install Go 1.24+, Portless 0.19 with Node.js 24+, and the Tailscale 1.80+ CLI.
+- Connect the development machine and the device you’ll browse from to the same tailnet.
+- Enable HTTPS certificates in the tailnet’s DNS settings. [Tailscale Serve setup](https://tailscale.com/docs/features/tailscale-serve)
 
-[apps.trading]
-label = "Trading dashboard"
-description = "Paper trading"
-icon = "chart"
-```
+1. Build the gateway.
 
-The dashboard supports light and dark themes, mobile layouts, keyboard navigation, and automatic updates. `/_gw/api/routes` exposes dashboard data and `/_gw/healthz` reports HTTP readiness.
+   ```sh
+   git clone https://github.com/massn/portlessgw.git
+   cd portlessgw
+   go build -o ./portless-gateway ./cmd/portless-gateway
+   ```
+
+2. Start an app through Portless. For a quick test, run this demo and leave it running.
+
+   ```sh
+   portless run --name demo --no-worktree node -e '
+     require("node:http")
+       .createServer((req, res) => res.end("Hello from Portless!"))
+       .listen(Number(process.env.PORT), "127.0.0.1")
+   '
+   ```
+
+3. In another terminal, from the `portlessgw` directory, start the gateway.
+
+   ```sh
+   ./portless-gateway up
+   ```
+
+4. On another device connected to the tailnet, open the HTTPS URL printed by `up` and select **demo**. You can also append `demo/` to that URL to open the app directly.
+
+If Tailscale prints a URL to enable Serve, open it, finish the setup, and run `up` again. Press Ctrl+C in the gateway terminal to stop it and remove the Serve root handler it created. If a root handler already exists on the selected HTTPS port, `up` stops before publishing.
+
+## Dashboard
+
+The dashboard shows registered apps and whether their local ports are reachable. It refreshes automatically and supports mobile layouts, keyboard navigation, and light and dark themes.
 
 | Light | Dark |
 | --- | --- |
@@ -44,9 +81,37 @@ The dashboard supports light and dark themes, mobile layouts, keyboard navigatio
 
 [Light on mobile](docs/screenshots/light-375.png) · [Dark on mobile](docs/screenshots/dark-375.png)
 
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `up` | Start the gateway and publish it to the tailnet with Tailscale Serve. |
+| `serve` | Preview locally at `http://127.0.0.1:7777/`. |
+| `status` | Check the gateway and its Serve publication. |
+| `doctor` | Check Portless, Tailscale, HTTPS availability, and the listen port. |
+| `down` | Remove the gateway's recorded Serve publication after an unclean shutdown. |
+| `service install` / `service uninstall` | Manage a per-user launchd or systemd service. |
+
+## Configuration
+
+Run `./portless-gateway --help` to see the options. Flags override `PGW_*` environment variables, which override `${XDG_CONFIG_HOME:-$HOME/.config}/portless-gateway/config.toml`.
+
+```toml
+listen = "127.0.0.1:7777"
+refresh = "3s"
+title = "Dev box"
+hide = ["scratch"]
+
+[apps.demo]
+label = "Demo app"
+description = "A local test server"
+```
+
+The dashboard data is available at `/_gw/api/routes` and the HTTP readiness check is at `/_gw/healthz`.
+
 ## Limitations
 
-- Absolute paths may drop the app prefix. When the URL contains no app name, the gateway tries the same-origin Referer and then the most recently selected app in that browser. A shared URL or a request without a Referer can reach a different app.
-- Apps share an origin, including browser storage and potential service-worker scopes. Run mutually trusted apps. Serve access follows your tailnet policy.
-- The gateway proxies HTTP apps on the same machine through their registered IPv4 loopback ports. Routes with other DNS suffixes and aliases that require TLS to the upstream need a different setup.
-- Portless routes without a registration timestamp display their port and status without an uptime value.
+- The gateway uses registered `.localhost` routes whose apps accept HTTP on IPv4 loopback on the development machine.
+- Absolute paths can drop the app prefix. The gateway then tries the same-origin Referer followed by the browser's last selected app. Include the app prefix when sharing a link so it opens the intended app.
+- All apps share one browser origin, including storage and potential Service Worker scopes. Use apps that can trust one another.
+- Routes without a registration timestamp show their port and status without an uptime value.
